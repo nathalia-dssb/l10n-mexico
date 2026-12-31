@@ -65,6 +65,47 @@ Régimen General de Ley Personas Morales
 Regímenes:
 """
 
+# Layout of the current CSF of a person, with made up data: the labels of the
+# identification data are together and their values are after all of them.
+PERSON_CSF = """CÉDULA DE IDENTIFICACIÓN FISCAL
+
+GODE561231GR8
+Registro Federal de
+Contribuyentes
+
+EMILIA GÓMEZ DÍAZ
+Nombre, denominación o razón
+social
+
+Datos de Identificación del Contribuyente:
+
+GODE561231GR8
+
+RFC:
+
+CURP:
+
+Nombre (s):
+
+Primer Apellido:
+
+Segundo Apellido:
+
+GODE561231GR8
+
+GODE561231MDFMZM09
+
+EMILIA
+
+GÓMEZ
+
+DÍAZ
+
+Fecha inicio de operaciones:
+
+01 DE ENERO DE 2001
+"""
+
 
 class TestContact(TransactionCase):
     def test_csf_fills_new_contact(self):
@@ -173,3 +214,15 @@ class TestContact(TransactionCase):
         self.assertEqual(vals["company_type"], "person")
         self.assertEqual(vals["phone"], "442 1234567")
         self.assertEqual(vals["email"], "emilia@example.com")
+
+    def test_csf_person_values_after_labels(self):
+        partner = self.env["res.partner"].create({"name": "Old name"})
+        with patch(
+            "odoo.addons.l10n_mx_res_partner_csf.models.res_partner.extract_text",
+            return_value=PERSON_CSF,
+        ):
+            form = Form(partner)
+            form.l10n_mx_csf_file = base64.b64encode(b"%PDF")
+        self.assertEqual(form.vat, "GODE561231GR8")
+        self.assertEqual(form.name, "EMILIA GÓMEZ DÍAZ")
+        self.assertEqual(form.company_type, "person")

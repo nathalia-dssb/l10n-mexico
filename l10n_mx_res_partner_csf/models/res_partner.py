@@ -12,6 +12,10 @@ from odoo import api, fields, models
 from odoo.exceptions import UserError
 from odoo.tools import remove_accents
 
+HEADING_NAME = re.compile(
+    r"Registro Federal de Contribuyentes (?P<name>[^:]{1,200}?) "
+    r"Nombre, denominación o razón"
+)
 RFC = re.compile(r"\b[A-ZÑ&]{3,4}\d{6}[A-Z\d]{3}\b")
 
 
@@ -107,6 +111,11 @@ class ResPartner(models.Model):
                 ],
             )
         )
+        # The heading has the full name between these two phrases, whatever the
+        # order of the labels and their values in the text of the PDF.
+        heading = HEADING_NAME.search(" ".join(text.split()))
+        if heading:
+            name = heading.group("name")
         mexico = self.env.ref("base.mx")
         state = self._l10n_mx_csf_normalize(value("Nombre de la Entidad Federativa"))
         # The CSF has the long name of the state ("VERACRUZ DE IGNACIO DE LA
